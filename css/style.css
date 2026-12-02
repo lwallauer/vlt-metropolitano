@@ -157,10 +157,14 @@ nav a:hover {
     text-align: center;
 }
 
-/* Thumbnails e Player */
+/* Thumbnails e Player.
+   O "aspect-ratio" reserva a proporção 16:9 (padrão de vídeos) mesmo antes
+   do vídeo carregar — assim o player nunca "colapsa" quando a capa é trocada
+   pelo vídeo ao clicar. */
 .video-thumbnail {
     position: relative;
     max-width: 800px;
+    aspect-ratio: 16 / 9;
     margin: 0 auto 2rem auto;
     border-radius: 12px;
     overflow: hidden;
@@ -305,15 +309,9 @@ nav a:hover {
     color: var(--dark);
 }
 
-.video-container {
-    position: relative;
-    padding-bottom: 56.25%;
-    height: 0;
-    overflow: hidden;
-    border-radius: 8px;
-}
-
-.video-container iframe {
+/* Player de vídeo (YouTube).
+   Ao clicar na capa, o vídeo do YouTube abre preenchendo o quadro 16:9. */
+.video-thumbnail iframe {
     position: absolute;
     top: 0;
     left: 0;
@@ -693,120 +691,128 @@ nav a:hover {
     width: 220px;
 }
 
-/* Mapa Anel Ferroviário de Alta Velocidade Realista */
+/* Mapa e traçado ferroviário: coordenadas alinhadas à imagem-base (1670 × 942) */
 .map-wrapper {
     position: relative;
-    max-width: 900px;
     width: 100%;
+    max-width: 900px;
+    aspect-ratio: 1670 / 942;
+    min-height: 0;
     margin: 0 auto;
-    border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
     background: #f8fafc;
-    border: 2px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 400px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
 }
 
 .map-base-img {
-    width: 100%;
-    height: auto;
     display: block;
-    object-fit: contain;
-    opacity: 0.85;
-    filter: grayscale(15%);
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    opacity: 0.92;
+    filter: grayscale(8%);
 }
 
 .rail-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
+    z-index: 5;
     width: 100%;
     height: 100%;
-    z-index: 5;
+    overflow: visible;
     pointer-events: none;
 }
 
-/* Trilha Base (Sombra do Trilho) */
-.anel-base {
-    fill: none;
-    stroke: rgba(148, 163, 184, 0.4);
-    stroke-width: 4;
-}
-
-/* Efeito de Pulso Contínuo de Alta Velocidade percorrendo o Anel */
+.anel-base,
+.anel-linha,
 .anel-pulse {
     fill: none;
-    stroke-width: 2.5;
     stroke-linecap: round;
-    stroke-dasharray: 20, 80;
+    stroke-linejoin: round;
 }
 
-/* Via 1: Azul (Horário) */
+.anel-base {
+    stroke: rgba(30, 41, 59, 0.17);
+    stroke-width: 24;
+}
+
+.anel-linha {
+    stroke: rgba(255, 255, 255, 0.82);
+    stroke-width: 10;
+}
+
+.anel-pulse {
+    stroke-width: 8;
+    stroke-dasharray: 105 895;
+    filter: drop-shadow(0 0 5px currentColor);
+}
+
 .pulse-ida {
-    stroke: var(--primary);
-    filter: drop-shadow(0 0 8px rgba(2, 132, 199, 1));
-    animation: dashMoveIda 10s linear infinite;
+    color: #0284c7;
+    stroke: #0284c7;
+    animation: percorreAnel 28s linear infinite;
 }
 
-/* Via 2: Verde (Anti-horário) */
 .pulse-volta {
-    stroke: var(--accent);
-    filter: drop-shadow(0 0 8px rgba(16, 185, 129, 1));
-    animation: dashMoveVolta 10s linear infinite;
+    color: #10b981;
+    stroke: #10b981;
+    animation: percorreAnel 34s linear infinite reverse;
 }
 
-@keyframes dashMoveIda {
-    from { stroke-dashoffset: 200; }
+@keyframes percorreAnel {
+    from { stroke-dashoffset: 1000; }
     to { stroke-dashoffset: 0; }
 }
 
-@keyframes dashMoveVolta {
-    from { stroke-dashoffset: 0; }
-    to { stroke-dashoffset: 200; }
-}
-
 .station-node {
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    background-color: #fff;
-    border: 4px solid var(--accent);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 10;
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.9);
-    cursor: pointer;
-    transition: 0.3s;
+    pointer-events: auto;
+    cursor: help;
 }
 
-.station-node::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 100%;
-    height: 100%;
-    background: var(--accent);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    opacity: 0.5;
-    animation: pulseStation 2s infinite;
+.station-pulse {
+    fill: none;
+    stroke: rgba(16, 185, 129, 0.62);
+    stroke-width: 7;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulsoEstacao 2.8s ease-out infinite;
 }
 
-.station-node:hover {
-    transform: translate(-50%, -50%) scale(1.4);
-    background: var(--accent);
-    border-color: #fff;
+.station-marker {
+    fill: #ffffff;
+    stroke: #059669;
+    stroke-width: 8;
+    filter: drop-shadow(0 2px 6px rgba(5, 150, 105, 0.32));
+    transition: fill 180ms ease, stroke 180ms ease;
 }
 
-@keyframes pulseStation {
-    0% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
-    100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+.station-node:hover .station-marker,
+.station-node:focus-visible .station-marker {
+    fill: #d1fae5;
+    stroke: #047857;
 }
 
+@keyframes pulsoEstacao {
+    0% { opacity: 0.56; transform: scale(0.72); }
+    76%, 100% { opacity: 0; transform: scale(1.65); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .anel-pulse,
+    .station-pulse {
+        animation: none;
+    }
+
+    .pulse-ida,
+    .pulse-volta {
+        stroke-dasharray: 500 500;
+    }
+
+    .pulse-ida { stroke-dashoffset: 0; }
+    .pulse-volta { stroke-dashoffset: 500; }
+}
 /* Tooltips para Logos */
 .logo-item::after {
     content: attr(data-tooltip);
@@ -1066,5 +1072,247 @@ footer {
 @media (max-width: 768px) {
     .economia-dashboard {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ===== Formulário de Apoio (assinaturas pelo VLT) =====
+   Cartão branco centralizado, com campos grandes o suficiente
+   para preenchimento confortável no celular. */
+.apoio-box {
+    max-width: 720px;
+    margin: 0 auto 3rem auto;
+    padding: 2rem;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    text-align: left;
+}
+
+.apoio-box h3 {
+    font-size: 1.5rem;
+    color: var(--dark);
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.apoio-box .apoio-sub {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.apoio-box input[type="text"],
+.apoio-box input[type="email"],
+.apoio-box select,
+.apoio-box textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.95rem;
+    background: var(--light);
+}
+
+.apoio-box .apoio-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.apoio-box .apoio-row > * {
+    flex: 1 1 220px;
+}
+
+.apoio-box textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.apoio-check {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    font-size: 0.88rem;
+    color: var(--text);
+    margin-bottom: 0.9rem;
+}
+
+.apoio-check input {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+.apoio-box button[type="submit"] {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.apoio-box button[type="submit"]:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.apoio-feedback {
+    margin-top: 1rem;
+    font-size: 0.95rem;
+    min-height: 1.2em;
+}
+
+.apoio-feedback.ok {
+    color: #059669;
+}
+
+.apoio-feedback.err {
+    color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .apoio-box {
+        padding: 1.25rem;
+    }
+}
+/* Confirmação visual da assinatura */
+.apoio-confirmacao {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 1.35rem;
+    width: 100%;
+    min-height: 152px;
+    padding: 1.5rem 1.75rem;
+    overflow: hidden;
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 91% 10%, rgba(250, 204, 21, 0.20), transparent 25%),
+        radial-gradient(circle at 8% 100%, rgba(45, 212, 191, 0.16), transparent 38%),
+        linear-gradient(132deg, #f0fdfa 0%, #ecfdf5 52%, #eff6ff 100%);
+    box-shadow: 0 16px 36px rgba(5, 150, 105, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    animation: apoio-confirmacao-entrada 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.apoio-confirmacao::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -48px;
+    right: -35px;
+    width: 150px;
+    height: 150px;
+    border: 1px solid rgba(20, 184, 166, 0.13);
+    border-radius: 50%;
+    box-shadow: 0 0 0 14px rgba(20, 184, 166, 0.035),
+        0 0 0 30px rgba(20, 184, 166, 0.025);
+}
+
+.apoio-confirmacao-icone-wrap {
+    position: relative;
+    display: grid;
+    flex: 0 0 104px;
+    width: 104px;
+    height: 104px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 25%, #ffffff 0%, #d1fae5 46%, #99f6e4 100%);
+    box-shadow: 0 10px 24px rgba(5, 150, 105, 0.18),
+        0 0 0 7px rgba(255, 255, 255, 0.42),
+        inset 0 2px 7px rgba(255, 255, 255, 0.85);
+}
+
+.apoio-confirmacao-icone-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    border-radius: 50%;
+    animation: apoio-confirmacao-pulso 2.8s ease-out 700ms infinite;
+}
+
+.apoio-confirmacao-icone {
+    display: block;
+    width: 82px;
+    height: 82px;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 8px rgba(5, 100, 56, 0.25));
+    animation: apoio-icone-aparece 620ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.apoio-confirmacao-texto {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    color: #365b50;
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.apoio-confirmacao-texto strong {
+    color: #047857;
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.35;
+}
+
+@keyframes apoio-confirmacao-entrada {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes apoio-icone-aparece {
+    from { opacity: 0; transform: scale(0.72) rotate(-10deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes apoio-confirmacao-pulso {
+    0% { opacity: 0.55; transform: scale(0.94); }
+    75%, 100% { opacity: 0; transform: scale(1.24); }
+}
+
+@media (max-width: 600px) {
+    .apoio-confirmacao {
+        min-height: 0;
+        gap: 1rem;
+        padding: 1.15rem;
+    }
+
+    .apoio-confirmacao-icone-wrap {
+        flex-basis: 78px;
+        width: 78px;
+        height: 78px;
+    }
+
+    .apoio-confirmacao-icone {
+        width: 62px;
+        height: 62px;
+    }
+
+    .apoio-confirmacao-texto {
+        font-size: 0.92rem;
+    }
+
+    .apoio-confirmacao-texto strong {
+        font-size: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .apoio-confirmacao,
+    .apoio-confirmacao-icone,
+    .apoio-confirmacao-icone-wrap::after {
+        animation: none;
     }
 }

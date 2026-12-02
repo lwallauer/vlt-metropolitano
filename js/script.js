@@ -159,33 +159,84 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// Modais de Vídeo (Google Drive)
-window.openDriveModal = function (driveId) {
-    const modal = document.getElementById('videoModal');
-    const container = document.getElementById('iframeContainer');
+// =====================================================================
+// FORMULÁRIO DE APOIO — envio direto ao Supabase REST API.
+// =====================================================================
+const SUPABASE_URL = 'https://uosglindcnlmhaycustc.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_h3lKLZiQbxpoLtvSql7wNw_mPMV9TC9';
 
-    container.innerHTML = `<iframe src="https://drive.google.com/file/d/${driveId}/preview" width="100%" height="100%" allow="autoplay; fullscreen" allowfullscreen="true" frameborder="0"></iframe>`;
-    modal.style.display = 'flex';
+const formApoio = document.getElementById('form-apoio');
+if (formApoio) {
+    formApoio.addEventListener('submit', async function (e) {
+        e.preventDefault();
 
-    if (document.activeElement) {
-        document.activeElement.blur();
-    }
+        const feedback = document.getElementById('apoio-feedback');
+        const botao = formApoio.querySelector('button[type=submit]');
+        feedback.className = 'apoio-feedback';
+        feedback.textContent = '';
 
-    setTimeout(() => {
-        window.dispatchEvent(new Event('resize'));
-    }, 800);
-};
+        if (!formApoio.reportValidity()) return;
 
-window.closeVideoModal = function () {
-    const modal = document.getElementById('videoModal');
-    const container = document.getElementById('iframeContainer');
-    if (modal && container) {
-        modal.style.display = 'none';
-        container.innerHTML = ''; 
-    }
-};
+        const dados = new FormData(formApoio);
 
-// Novo Modal de Informação (Calculadora)
+        // Campo honeypot: descarta envios automatizados sem gravá-los.
+        if (dados.get('_gotcha')) return;
+
+        const registro = {
+            nome: String(dados.get('nome') || '').trim(),
+            email: String(dados.get('email') || '').trim().toLowerCase(),
+            cidade: String(dados.get('cidade') || '').trim(),
+            mensagem: String(dados.get('mensagem') || '').trim() || null,
+            apoio: String(dados.get('apoio') || '') === 'Sim',
+            consentimento_lgpd: String(dados.get('consentimento_lgpd') || '') === 'Sim'
+        };
+
+        botao.disabled = true;
+
+        try {
+            if (SUPABASE_URL.includes('SEU-PROJETO') || SUPABASE_PUBLISHABLE_KEY.includes('SUA_CHAVE')) {
+                throw new Error('Configuração do Supabase não preenchida.');
+            }
+
+            const resposta = await fetch(`${SUPABASE_URL}/rest/v1/apoios`, {
+                method: 'POST',
+                headers: {
+                    apikey: SUPABASE_PUBLISHABLE_KEY,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=minimal'
+                },
+                body: JSON.stringify(registro)
+            });
+
+            if (!resposta.ok) {
+                const erro = await resposta.json().catch(() => ({}));
+                if (resposta.status === 409 || erro.code === '23505') {
+                    feedback.textContent = 'Este e-mail já foi usado para registrar um apoio.';
+                    feedback.classList.add('err');
+                    return;
+                }
+                throw new Error(`Supabase HTTP ${resposta.status}`);
+            }
+
+            formApoio.innerHTML = `
+                <div class="apoio-confirmacao" role="status" aria-live="polite">
+                    <span class="apoio-confirmacao-icone-wrap" aria-hidden="true">
+                        <img class="apoio-confirmacao-icone" src="img/apoio-confirmado.png" alt="">
+                    </span>
+                    <p class="apoio-confirmacao-texto">
+                        <strong>Assinatura registrada — obrigado por apoiar o VLT Metropolitano!</strong>
+                        <span>Seu nome fará parte da manifestação oficial aos gestores.</span>
+                    </p>
+                </div>`;
+        } catch (erro) {
+            feedback.textContent = '❌ Não foi possível registrar agora. Verifique sua conexão e tente novamente.';
+            feedback.classList.add('err');
+        } finally {
+            if (formApoio.contains(botao)) botao.disabled = false;
+        }
+    });
+}
+// Modal de Informação (Calculadora)
 window.openInfoModal = function () {
     const modal = document.getElementById('infoModal');
     if (modal) modal.style.display = 'flex';
@@ -196,21 +247,17 @@ window.closeInfoModal = function () {
     if (modal) modal.style.display = 'none';
 };
 
-// Fechar qualquer modal ao clicar fora do conteúdo
+// Fechar o modal de informação ao clicar fora dele
 window.onclick = function (event) {
-    const videoModal = document.getElementById('videoModal');
     const infoModal = document.getElementById('infoModal');
-    
-    if (event.target === videoModal) {
-        window.closeVideoModal();
-    }
+
     if (event.target === infoModal) {
         window.closeInfoModal();
     }
 };
 
 window.copyForInstagram = function () {
-    const textToCopy = "A Grande Florianópolis exige mobilidade de verdade. Gestores, conheçam e apoiem a viabilidade do VLT Metropolitano: https://vltmetropolitano.netlify.app/?utm_source=gemini";
+    const textToCopy = "A Grande Florianópolis exige mobilidade de verdade. Gestores, conheçam e apoiem a viabilidade do VLT Metropolitano: https://vltmetropolitano.netlify.app";
     navigator.clipboard.writeText(textToCopy).then(() => {
         alert("Mensagem e link copiados! Abra o seu Instagram e cole o texto no seu Story (usando a figurinha de Link) ou na sua Bio para apoiar o projeto.");
     }).catch(err => {
